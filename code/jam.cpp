@@ -211,7 +211,11 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCentredTexture(game_state->com.image, com_draw_pos, game_state->com.scale, WHITE);
 #else
     // TODO: Make it so that DrawCentred texture draws with a rect for every texture.
-    DrawTextureRec(game_state->com.image, game_state->com.frame_rect, com_draw_pos, WHITE);
+    S32 scale = game_state->com.scale;
+    Rectangle src_rect = game_state->com.frame_rect;
+    Rectangle dest_rect = {src_rect.x, src_rect.y, src_rect.width*scale, src_rect.height*scale};
+    DrawTexturePro(game_state->com.image, src_rect, dest_rect, Vector2{0, 0}, 0, WHITE);
+    DrawCircleV(game_state->com.position, 2.0f, RED);
 #endif
 
     Vector2 jar_draw_pos = game_state->jar.position;
@@ -234,7 +238,6 @@ INTERNAL void GameRender(Game_State *game_state) {
     Color col = game_state->clickable.button.is_hovered ? game_state->clickable.button.pressed_col : game_state->clickable.button.col;
     DrawCentredRect(button, col);
     DrawCircleV(button_draw_pos, 2.0f, RED);
-    DrawCircleV(game_state->com.position, 2.0f, RED);
     DrawCircleV(game_state->mouse_pos, 4.0f, RED);
 
     EndTextureMode();
