@@ -213,8 +213,8 @@ INTERNAL void GameRender(Game_State *game_state) {
     // TODO: Make it so that DrawCentred texture draws with a rect for every texture.
     S32 scale = game_state->com.scale;
     Rectangle src_rect = game_state->com.frame_rect;
-    Rectangle dest_rect = {src_rect.x, src_rect.y, src_rect.width*scale, src_rect.height*scale};
-    DrawTexturePro(game_state->com.image, src_rect, dest_rect, Vector2{0, 0}, 0, WHITE);
+    Rectangle dest_rect = {game_state->com.position.x, game_state->com.position.y, src_rect.width*scale, src_rect.height*scale};
+    DrawTexturePro(game_state->com.image, src_rect, dest_rect, Vector2{src_rect.width*scale*0.5f, src_rect.height*scale*0.5f}, 0, WHITE);
     DrawCircleV(game_state->com.position, 2.0f, RED);
 #endif
 
