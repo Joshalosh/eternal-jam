@@ -35,9 +35,12 @@ enum EntityType {
 struct Entity {
     Texture2D  image;
     Vector2    position;
+    R32        scale;
+
     Rectangle  frame_rect;
     S32        frame_count;
-    R32        scale;
+    R32        last_frame_time;
+
     Clickable  button;
     EntityType Type;
     B32        is_shaking;
@@ -200,6 +203,10 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
 
     Vector2 origin        = {source_rect.width*scale*0.5f, source_rect.height*scale*0.5f};
     DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
+}
+
+INTERNAL Animate(Entity *entity, R32 frame_speed) {
+    // TODO: Create this function
 }
 
 INTERNAL void GameRender(Game_State *game_state) {
