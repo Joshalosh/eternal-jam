@@ -97,6 +97,7 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
 
 // TODO: Fix this up to make it not be so scuffed
 INTERNAL void Animate(Entity *entity) {
+    ASSERT(entity->frame_count);
     S32 frame_width = entity->image.width / entity->frame_count;
     S32 frame_height = entity->image.height;
     entity->frame_rect = {0.0f, 0.0f, (R32)frame_width, (R32)frame_height};
@@ -117,16 +118,18 @@ INTERNAL void GameStateInit(Game_State *game_state) {
                                                            window_width, window_height);
 
     // Entity Init
-    game_state->com.image    = LoadTexture("../assets/sprites/com.png");
-    game_state->com.scale    = 2.0f;
-    game_state->com.position = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
+    game_state->com.image       = LoadTexture("../assets/sprites/com.png");
+    game_state->com.scale       = 2.0f;
+    game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
     game_state->com.frame_count = 2;
     Animate(&game_state->com);
 
-    game_state->jar.image    = LoadTexture("../assets/sprites/jar.png");
-    game_state->jar.scale    = 2.0f;
-    R32 half_right_panel_width = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
-    game_state->jar.position = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
+    game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
+    game_state->jar.scale       = 2.0f;
+    R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
+    game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
+    game_state->jar.frame_count = 1;
+    Animate(&game_state->jar);
     //game_state->jar.position = {0.5f*BASE_WIDTH, 0.5f*BASE_HEIGHT};
 
     // Button Init
@@ -189,10 +192,14 @@ INTERNAL void DrawCentredRect(Rectangle rect, Color col) {
     DrawRectangleV(position, size, col);
 }
 
-INTERNAL void DrawCentredTexture(Texture2D texture, Vector2 centre_pos, R32 scale, Color col) {
-    centre_pos.x -= texture.width  * scale * 0.5f; 
-    centre_pos.y -= texture.height * scale * 0.5f; 
-    DrawTextureEx(texture, centre_pos, 0, scale, col);
+INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
+    Rectangle source_rect = entity->frame_rect;
+    S32 scale             = entity->scale;
+    ASSERT(scale);
+    Rectangle dest_rect   = {position.x, position.y, source_rect.width*scale, source_rect.height*scale};
+
+    Vector2 origin        = {source_rect.width*scale*0.5f, source_rect.height*scale*0.5f};
+    DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
 }
 
 INTERNAL void GameRender(Game_State *game_state) {
@@ -206,17 +213,8 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
     DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
 
-    Vector2 com_draw_pos = game_state->com.position;
-#if 0
-    DrawCentredTexture(game_state->com.image, com_draw_pos, game_state->com.scale, WHITE);
-#else
-    // TODO: Make it so that DrawCentred texture draws with a rect for every texture.
-    S32 scale = game_state->com.scale;
-    Rectangle src_rect = game_state->com.frame_rect;
-    Rectangle dest_rect = {game_state->com.position.x, game_state->com.position.y, src_rect.width*scale, src_rect.height*scale};
-    DrawTexturePro(game_state->com.image, src_rect, dest_rect, Vector2{src_rect.width*scale*0.5f, src_rect.height*scale*0.5f}, 0, WHITE);
+    DrawCentredEntity(&game_state->com, game_state->com.position, WHITE);
     DrawCircleV(game_state->com.position, 2.0f, RED);
-#endif
 
     Vector2 jar_draw_pos = game_state->jar.position;
     if (game_state->jar.is_shaking) {
@@ -229,7 +227,7 @@ INTERNAL void GameRender(Game_State *game_state) {
         jar_draw_pos.y += sinf(t*y_speed)*amplitude;
     }
 
-    DrawCentredTexture(game_state->jar.image, jar_draw_pos, game_state->jar.scale, WHITE);
+    DrawCentredEntity(&game_state->jar, jar_draw_pos, WHITE);
     DrawCircleV(jar_draw_pos, 2.0f, RED);
 
     Vector2 button_draw_pos  = game_state->clickable.position;
