@@ -96,11 +96,12 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
 }
 
 // TODO: Fix this up to make it not be so scuffed
-INTERNAL void Animate(Entity *entity) {
+INTERNAL Rectangle EntityFrameRectInit(Entity *entity) {
     ASSERT(entity->frame_count);
     S32 frame_width = entity->image.width / entity->frame_count;
     S32 frame_height = entity->image.height;
-    entity->frame_rect = {0.0f, 0.0f, (R32)frame_width, (R32)frame_height};
+    Rectangle result = {0.0f, 0.0f, (R32)frame_width, (R32)frame_height};
+    return result;
 }
 
 INTERNAL void GameStateInit(Game_State *game_state) {
@@ -122,15 +123,14 @@ INTERNAL void GameStateInit(Game_State *game_state) {
     game_state->com.scale       = 2.0f;
     game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
     game_state->com.frame_count = 2;
-    Animate(&game_state->com);
+    game_state->com.frame_rect  = EntityFrameRectInit(&game_state->com);
 
     game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
     game_state->jar.scale       = 2.0f;
     R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
     game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
     game_state->jar.frame_count = 1;
-    Animate(&game_state->jar);
-    //game_state->jar.position = {0.5f*BASE_WIDTH, 0.5f*BASE_HEIGHT};
+    game_state->jar.frame_rect  = EntityFrameRectInit(&game_state->jar);
 
     // Button Init
     {
@@ -167,17 +167,17 @@ INTERNAL void GameUpdate(Game_State *game_state, R32 delta_time) {
     game_state->mouse_pos = mouse_pos;
 
     // Button check
-    R32 button_width  = (R32)game_state->clickable.button.width;
-    R32 button_height = (R32)game_state->clickable.button.height;
+    R32 button_width   = (R32)game_state->clickable.button.width;
+    R32 button_height  = (R32)game_state->clickable.button.height;
     Vector2 button_min = {game_state->clickable.position.x - (button_width*0.5f), game_state->clickable.position.y - (button_height*0.5f)};
     Vector2 button_max = {button_min.x + button_width, button_min.y + button_height};
-    B32 hover_check = (mouse_pos.x >= button_min.x && mouse_pos.x < button_max.x) &&
-                      (mouse_pos.y >= button_min.y && mouse_pos.y < button_max.y);
+    B32 hover_check    = (mouse_pos.x >= button_min.x && mouse_pos.x < button_max.x) &&
+                         (mouse_pos.y >= button_min.y && mouse_pos.y < button_max.y);
     game_state->clickable.button.is_hovered = hover_check;
 
     Color button_col = BLUE;
-    S32 mouse_left = 0;
-    B32 is_shaking = false;
+    S32 mouse_left   = 0;
+    B32 is_shaking   = false;
     if (hover_check && IsMouseButtonDown(mouse_left)) {
         button_col = RED;
         is_shaking = true;
