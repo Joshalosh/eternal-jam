@@ -7,16 +7,16 @@
 #define BASE_HEIGHT      360
 #define BORDER_THICKNESS 25.0f
 #define CANVAS_SPLIT     (R32)BASE_WIDTH * (1.0f/3.0f)
-#define FRAME_SPEED      (1.0f/60.0f) * 12
+#define FRAME_SPEED      (1.0f/60.0f) * 12.0f
 
 struct Window {
-    S32  width;
-    S32  height;
+    S32 width;
+    S32 height;
 };
 
 struct Canvas {
     RenderTexture2D render_tex;
-    Rectangle bounds;
+    Rectangle       bounds;
 };
 
 struct Clickable {
@@ -34,14 +34,14 @@ enum EntityType {
 };
 
 struct Entity {
-    Texture2D  image;
-    Vector2    position;
-    R32        scale;
+    Texture2D image;
+    Vector2   position;
+    R32       scale;
 
-    Rectangle  frame_rect;
-    U32        frame_count;
-    U32        current_frame;
-    R32        last_frame_time;
+    Rectangle frame_rect;
+    U32       frame_count;
+    U32       current_frame;
+    R32       last_frame_time;
 
     Clickable  button;
     EntityType Type;
@@ -54,9 +54,9 @@ struct Game_State {
     Vector2 mouse_pos;
     R64     world_time;
 
-    Entity  com;
-    Entity  jar;
-    Entity  clickable;
+    Entity com;
+    Entity jar;
+    Entity clickable;
 };
 
 
@@ -211,11 +211,8 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
 }
 
 INTERNAL void Animate(Entity *entity, R32 frame_speed, R32 world_time) {
-    // TODO: Create this function
     if (entity->frame_count > 1) {
-        if (entity->last_frame_time + frame_speed >= world_time) {
-        return;
-        } else {
+        if (entity->last_frame_time + frame_speed <= world_time) {
             entity->last_frame_time = world_time;
             if (entity->current_frame < entity->frame_count - 1) {
                 entity->current_frame++;
