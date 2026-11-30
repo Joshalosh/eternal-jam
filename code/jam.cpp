@@ -7,6 +7,7 @@
 #define BASE_HEIGHT      360
 #define BORDER_THICKNESS 25.0f
 #define CANVAS_SPLIT     (R32)BASE_WIDTH * (1.0f/3.0f)
+#define FRAME_SPEED      (1.0f/60.0f) * 12
 
 struct Window {
     S32  width;
@@ -38,7 +39,8 @@ struct Entity {
     R32        scale;
 
     Rectangle  frame_rect;
-    S32        frame_count;
+    U32        frame_count;
+    U32        current_frame;
     R32        last_frame_time;
 
     Clickable  button;
@@ -99,11 +101,11 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
 }
 
 // TODO: Fix this up to make it not be so scuffed
-INTERNAL Rectangle EntityFrameRectInit(Entity *entity) {
+INTERNAL Rectangle SetEntityFrameRect(Entity *entity, U32 current_frame) {
     ASSERT(entity->frame_count);
     S32 frame_width = entity->image.width / entity->frame_count;
     S32 frame_height = entity->image.height;
-    Rectangle result = {0.0f, 0.0f, (R32)frame_width, (R32)frame_height};
+    Rectangle result = {(R32)current_frame*frame_width, 0.0f, (R32)frame_width, (R32)frame_height};
     return result;
 }
 
@@ -122,18 +124,21 @@ INTERNAL void GameStateInit(Game_State *game_state) {
                                                            window_width, window_height);
 
     // Entity Init
+    U32 initial_frame           = 0; 
     game_state->com.image       = LoadTexture("../assets/sprites/com.png");
     game_state->com.scale       = 2.0f;
     game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
     game_state->com.frame_count = 2;
-    game_state->com.frame_rect  = EntityFrameRectInit(&game_state->com);
+    game_state->com.current_frame = initial_frame;
+    game_state->com.frame_rect    = SetEntityFrameRect(&game_state->com, initial_frame);
 
     game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
     game_state->jar.scale       = 2.0f;
     R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
     game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
     game_state->jar.frame_count = 1;
-    game_state->jar.frame_rect  = EntityFrameRectInit(&game_state->jar);
+    game_state->jar.current_frame = initial_frame;
+    game_state->jar.frame_rect    = SetEntityFrameRect(&game_state->jar, initial_frame);
 
     // Button Init
     {
@@ -205,8 +210,22 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
     DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
 }
 
-INTERNAL Animate(Entity *entity, R32 frame_speed) {
+INTERNAL void Animate(Entity *entity, R32 frame_speed, R32 world_time) {
     // TODO: Create this function
+    if (entity->frame_count > 1) {
+        if (entity->last_frame_time + frame_speed >= world_time) {
+        return;
+        } else {
+            entity->last_frame_time = world_time;
+            if (entity->current_frame < entity->frame_count - 1) {
+                entity->current_frame++;
+            } else {
+                entity->current_frame = 0;
+            }
+            R32 frame_width = (R32)entity->image.width / (R32)entity->frame_count;
+            entity->frame_rect.x = (R32)entity->current_frame*frame_width;
+        }
+    }
 }
 
 INTERNAL void GameRender(Game_State *game_state) {
@@ -220,6 +239,7 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
     DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
 
+    Animate(&game_state->com, FRAME_SPEED, game_state->world_time);
     DrawCentredEntity(&game_state->com, game_state->com.position, WHITE);
     DrawCircleV(game_state->com.position, 2.0f, RED);
 
