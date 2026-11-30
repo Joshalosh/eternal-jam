@@ -210,7 +210,7 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
     DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
 }
 
-INTERNAL void Animate(Entity *entity, R32 frame_speed, R32 world_time) {
+INTERNAL void AnimateEntity(Entity *entity, Vector2 position, Color col, R32 frame_speed, R32 world_time) {
     if (entity->frame_count > 1) {
         if (entity->last_frame_time + frame_speed <= world_time) {
             entity->last_frame_time = world_time;
@@ -223,6 +223,7 @@ INTERNAL void Animate(Entity *entity, R32 frame_speed, R32 world_time) {
             entity->frame_rect.x = (R32)entity->current_frame*frame_width;
         }
     }
+    DrawCentredEntity(entity, position, col);
 }
 
 INTERNAL void GameRender(Game_State *game_state) {
@@ -236,8 +237,7 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
     DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
 
-    Animate(&game_state->com, FRAME_SPEED, game_state->world_time);
-    DrawCentredEntity(&game_state->com, game_state->com.position, WHITE);
+    AnimateEntity(&game_state->com, game_state->com.position, WHITE, FRAME_SPEED, game_state->world_time);
     DrawCircleV(game_state->com.position, 2.0f, RED);
 
     Vector2 jar_draw_pos = game_state->jar.position;
