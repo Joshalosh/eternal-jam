@@ -98,15 +98,6 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
     return result;
 }
 
-// TODO: Fix this up to make it not be so scuffed
-INTERNAL Rectangle SetEntityFrameRect(Entity *entity, U32 current_frame) {
-    ASSERT(entity->frame_count);
-    S32 frame_width = entity->image.width / entity->frame_count;
-    S32 frame_height = entity->image.height;
-    Rectangle result = {(R32)current_frame*frame_width, 0.0f, (R32)frame_width, (R32)frame_height};
-    return result;
-}
-
 INTERNAL void GameStateInit(Game_State *game_state) {
     game_state->world_time = 100;
 
