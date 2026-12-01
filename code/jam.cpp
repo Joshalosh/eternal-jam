@@ -6,8 +6,8 @@
 #define BASE_WIDTH       640
 #define BASE_HEIGHT      360
 #define BORDER_THICKNESS 25.0f
-#define CANVAS_SPLIT     (R32)BASE_WIDTH * (1.0f/3.0f)
-#define FRAME_SPEED      (1.0f/60.0f) * 12.0f
+#define ANIMATION_FPS    5.0f
+#define CANVAS_SPLIT     ((R32)BASE_WIDTH * (1.0f/3.0f))
 
 struct Window {
     S32 width;
@@ -38,10 +38,8 @@ struct Entity {
     Vector2   position;
     R32       scale;
 
-    Rectangle frame_rect;
     U32       frame_count;
-    U32       current_frame;
-    R32       last_frame_time;
+    R64       animation_start_time;
 
     Clickable  button;
     EntityType Type;
@@ -124,21 +122,18 @@ INTERNAL void GameStateInit(Game_State *game_state) {
                                                            window_width, window_height);
 
     // Entity Init
-    U32 initial_frame           = 0; 
     game_state->com.image       = LoadTexture("../assets/sprites/com.png");
     game_state->com.scale       = 2.0f;
     game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
     game_state->com.frame_count = 2;
-    game_state->com.current_frame = initial_frame;
-    game_state->com.frame_rect    = SetEntityFrameRect(&game_state->com, initial_frame);
+    game_state->com.animation_start_time = 0.0f;
 
     game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
     game_state->jar.scale       = 2.0f;
     R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
     game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
     game_state->jar.frame_count = 1;
-    game_state->jar.current_frame = initial_frame;
-    game_state->jar.frame_rect    = SetEntityFrameRect(&game_state->jar, initial_frame);
+    game_state->jar.animation_start_time = 0.0f;
 
     // Button Init
     {
@@ -200,30 +195,25 @@ INTERNAL void DrawCentredRect(Rectangle rect, Color col) {
     DrawRectangleV(position, size, col);
 }
 
-INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col) {
-    Rectangle source_rect = entity->frame_rect;
+INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col, R64 world_time) {
+    U32 frame_count = entity->frame_count;
+    Vector2 texture_dimension = {(R32)entity->image.width, (R32)entity->image.height};
+
+    ASSERT(frame_count);
+    R32 frame_width = texture_dimension.x / frame_count;
+    U32 current_frame = 0;
+    if (frame_count > 1) {
+        R64 elapsed_time = world_time - entity->animation_start_time;
+        ASSERT(elapsed_time > 0.0f);
+        current_frame = (U32)(elapsed_time * ANIMATION_FPS) % frame_count;
+    }
+    Rectangle source_rect = {frame_width*current_frame, 0, frame_width, texture_dimension.y};
     S32 scale             = entity->scale;
-    ASSERT(scale);
+    ASSERT(scale > 0);
     Rectangle dest_rect   = {position.x, position.y, source_rect.width*scale, source_rect.height*scale};
 
-    Vector2 origin        = {source_rect.width*scale*0.5f, source_rect.height*scale*0.5f};
+    Vector2 origin        = {dest_rect.width*0.5f, dest_rect.height*0.5f};
     DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
-}
-
-INTERNAL void AnimateEntity(Entity *entity, Vector2 position, Color col, R32 frame_speed, R32 world_time) {
-    if (entity->frame_count > 1) {
-        if (entity->last_frame_time + frame_speed <= world_time) {
-            entity->last_frame_time = world_time;
-            if (entity->current_frame < entity->frame_count - 1) {
-                entity->current_frame++;
-            } else {
-                entity->current_frame = 0;
-            }
-            R32 frame_width = (R32)entity->image.width / (R32)entity->frame_count;
-            entity->frame_rect.x = (R32)entity->current_frame*frame_width;
-        }
-    }
-    DrawCentredEntity(entity, position, col);
 }
 
 INTERNAL void GameRender(Game_State *game_state) {
@@ -237,7 +227,8 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
     DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
 
-    AnimateEntity(&game_state->com, game_state->com.position, WHITE, FRAME_SPEED, game_state->world_time);
+    DrawCentredEntity(&game_state->com, game_state->com.position, WHITE, game_state->world_time);
+   // AnimateEntity(&game_state->com, game_state->com.position, WHITE, ANIMATION_FRAME_DURATION, game_state->world_time);
     DrawCircleV(game_state->com.position, 2.0f, RED);
 
     Vector2 jar_draw_pos = game_state->jar.position;
@@ -251,7 +242,7 @@ INTERNAL void GameRender(Game_State *game_state) {
         jar_draw_pos.y += sinf(t*y_speed)*amplitude;
     }
 
-    DrawCentredEntity(&game_state->jar, jar_draw_pos, WHITE);
+    DrawCentredEntity(&game_state->jar, jar_draw_pos, WHITE, game_state->world_time);
     DrawCircleV(jar_draw_pos, 2.0f, RED);
 
     Vector2 button_draw_pos  = game_state->clickable.position;
