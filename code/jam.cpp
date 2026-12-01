@@ -55,6 +55,7 @@ struct Game_State {
     Entity com;
     Entity jar;
     Entity clickable;
+    Entity belt;
 };
 
 
@@ -119,13 +120,19 @@ INTERNAL void GameStateInit(Game_State *game_state) {
     game_state->com.frame_count = 2;
     game_state->com.animation_start_time = 0.0f;
 
+    R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
+
     game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
     game_state->jar.scale       = 2.0f;
-    R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
     game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
     game_state->jar.frame_count = 1;
     game_state->jar.animation_start_time = 0.0f;
 
+    game_state->belt.image       = LoadTexture("../assets/sprites/belt.png");
+    game_state->belt.scale       = 6.0f;
+    game_state->belt.position    = {CANVAS_SPLIT + half_right_panel_width, 0.85f*BASE_HEIGHT};
+    game_state->belt.frame_count = 1;
+    game_state->belt.animation_start_time = 0.0f;
     // Button Init
     {
     S32 width     = 64;
@@ -212,12 +219,6 @@ INTERNAL void GameRender(Game_State *game_state) {
     BeginTextureMode(game_state->canvas.render_tex);
     ClearBackground(RAYWHITE);
 
-    R32 a_third = 1.0f / 3.0f;
-    Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
-    Rectangle border = {0, 0, BASE_WIDTH, BASE_HEIGHT};
-    DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
-    DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
-
     DrawCentredEntity(&game_state->com, game_state->com.position, WHITE, game_state->world_time);
    // AnimateEntity(&game_state->com, game_state->com.position, WHITE, ANIMATION_FRAME_DURATION, game_state->world_time);
     DrawCircleV(game_state->com.position, 2.0f, RED);
@@ -243,6 +244,15 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCentredRect(button, col);
     DrawCircleV(button_draw_pos, 2.0f, RED);
     DrawCircleV(game_state->mouse_pos, 4.0f, RED);
+
+    DrawCentredEntity(&game_state->belt, game_state->belt.position, WHITE, game_state->world_time);
+    DrawCircleV(game_state->belt.position, 2.0f, RED);
+
+    R32 a_third = 1.0f / 3.0f;
+    Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
+    Rectangle border = {0, 0, BASE_WIDTH, BASE_HEIGHT};
+    DrawRectangleLinesEx(vertical_bar, BORDER_THICKNESS, BROWN);
+    DrawRectangleLinesEx(border, BORDER_THICKNESS, BROWN);
 
     EndTextureMode();
 
