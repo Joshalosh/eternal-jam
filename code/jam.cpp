@@ -56,6 +56,7 @@ struct Game_State {
     Entity jar;
     Entity clickable;
     Entity belt;
+    Entity belt_1;
 };
 
 
@@ -100,6 +101,11 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
 }
 
 INTERNAL void GameStateInit(Game_State *game_state) {
+    // It's good to start the world time at a non-zero amount like
+    // 100 so that initialisation on certain timers don't break. Most 
+    // of the time timers are going to be less than the current world time, 
+    // so this just stopped having to create a bunch of special cases to handle
+    // the first frame.
     game_state->world_time = 100;
 
     // Window Init
@@ -128,11 +134,24 @@ INTERNAL void GameStateInit(Game_State *game_state) {
     game_state->jar.frame_count = 1;
     game_state->jar.animation_start_time = 0.0f;
 
+
+    R32 belt_scale               = 7;
+    Vector2 belt_position        = {CANVAS_SPLIT + half_right_panel_width*0.5f, 0.80f*BASE_HEIGHT};
+
     game_state->belt.image       = LoadTexture("../assets/sprites/belt.png");
-    game_state->belt.scale       = 6.0f;
-    game_state->belt.position    = {CANVAS_SPLIT + half_right_panel_width, 0.85f*BASE_HEIGHT};
+    game_state->belt.scale       = belt_scale;
+    game_state->belt.position    = belt_position;
     game_state->belt.frame_count = 1;
     game_state->belt.animation_start_time = 0.0f;
+
+
+    Texture2D belt_texture         = game_state->belt.image;
+    game_state->belt_1.image       = belt_texture;
+    game_state->belt_1.scale       = belt_scale;
+    game_state->belt_1.position    = {belt_position.x + belt_texture.width * belt_scale, belt_position.y};
+    game_state->belt_1.frame_count = 1;
+    game_state->belt_1.animation_start_time = 0.0f;
+
     // Button Init
     {
     S32 width     = 64;
@@ -247,6 +266,8 @@ INTERNAL void GameRender(Game_State *game_state) {
 
     DrawCentredEntity(&game_state->belt, game_state->belt.position, WHITE, game_state->world_time);
     DrawCircleV(game_state->belt.position, 2.0f, RED);
+    DrawCentredEntity(&game_state->belt, game_state->belt_1.position, WHITE, game_state->world_time);
+    DrawCircleV(game_state->belt_1.position, 2.0f, RED);
 
     R32 a_third = 1.0f / 3.0f;
     Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
