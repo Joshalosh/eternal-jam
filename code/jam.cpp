@@ -61,7 +61,7 @@ struct Game_State {
     Vector2 mouse_pos;
     R64     world_time;
 
-    Texture2D assets[Texture_Count];
+    Texture2D texture[Texture_Count];
 
     Entity com;
     Entity jar;
@@ -111,6 +111,12 @@ INTERNAL Rectangle AspectRatioFittedRectangle(S32 base_width, S32 base_height,
     return result;
 }
 
+INTERNAL void TextureLoad(Game_State *state) {
+    state->texture[Texture_Com]  = LoadTexture("../assets/sprites/com.png");
+    state->texture[Texture_Jar]  = LoadTexture("../assets/sprites/jar.png");
+    state->texture[Texture_Belt] = LoadTexture("../assets/sprites/belt.png");
+}
+
 INTERNAL void GameStateInit(Game_State *game_state) {
     // It's good to start the world time at a non-zero amount like
     // 100 so that initialisation on certain timers don't break. Most 
@@ -130,8 +136,10 @@ INTERNAL void GameStateInit(Game_State *game_state) {
     game_state->canvas.bounds = AspectRatioFittedRectangle(BASE_WIDTH, BASE_HEIGHT,
                                                            window_width, window_height);
 
+    TextureLoad(game_state);
+
     // Entity Init
-    game_state->com.image       = LoadTexture("../assets/sprites/com.png");
+    game_state->com.image       = game_state->texture[Texture_Com];
     game_state->com.scale       = 2.0f;
     game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
     game_state->com.frame_count = 2;
@@ -139,7 +147,7 @@ INTERNAL void GameStateInit(Game_State *game_state) {
 
     R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
 
-    game_state->jar.image       = LoadTexture("../assets/sprites/jar.png");
+    game_state->jar.image       = game_state->texture[Texture_Jar];
     game_state->jar.scale       = 2.0f;
     game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
     game_state->jar.frame_count = 1;
@@ -148,15 +156,15 @@ INTERNAL void GameStateInit(Game_State *game_state) {
 
     R32 belt_scale               = 7;
     Vector2 belt_position        = {CANVAS_SPLIT + half_right_panel_width*0.5f, 0.80f*BASE_HEIGHT};
+    Texture2D belt_texture       = game_state->texture[Texture_Belt];
 
-    game_state->belt.image       = LoadTexture("../assets/sprites/belt.png");
+    game_state->belt.image       = belt_texture;
     game_state->belt.scale       = belt_scale;
     game_state->belt.position    = belt_position;
     game_state->belt.frame_count = 1;
     game_state->belt.animation_start_time = 0.0f;
 
 
-    Texture2D belt_texture         = game_state->belt.image;
     game_state->belt_1.image       = belt_texture;
     game_state->belt_1.scale       = belt_scale;
     game_state->belt_1.position    = {belt_position.x + belt_texture.width * belt_scale, belt_position.y};
