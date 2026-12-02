@@ -46,11 +46,22 @@ struct Entity {
     B32        is_shaking;
 };
 
+enum Texture_Type {
+    Texture_None,
+    Texture_Com,
+    Texture_Jar,
+    Texture_Belt,
+
+    Texture_Count,
+};
+
 struct Game_State {
     Window  window;
     Canvas  canvas;
     Vector2 mouse_pos;
     R64     world_time;
+
+    Texture2D assets[Texture_Count];
 
     Entity com;
     Entity jar;
