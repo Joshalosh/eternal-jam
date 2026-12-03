@@ -35,8 +35,8 @@ enum EntityType {
 
 struct Entity {
     Texture2D image;
-    Vector2   position;
     R32       scale;
+    Vector2   position;
 
     U32       frame_count;
     R64       animation_start_time;
@@ -66,8 +66,7 @@ struct Game_State {
     Entity com;
     Entity jar;
     Entity clickable;
-    Entity belt;
-    Entity belt_1;
+    Entity belt[2];
 };
 
 
@@ -115,6 +114,21 @@ INTERNAL void TextureLoad(Game_State *state) {
     state->texture[Texture_Com]  = LoadTexture("../assets/sprites/com.png");
     state->texture[Texture_Jar]  = LoadTexture("../assets/sprites/jar.png");
     state->texture[Texture_Belt] = LoadTexture("../assets/sprites/belt.png");
+
+    for (U32 index = 1; index < Texture_Count; index++) {
+        ASSERT(state->texture[index].id != 0);
+        SetTextureFilter(state->texture[index], TEXTURE_FILTER_POINT);
+    }
+}
+
+INTERNAL Entity EntityInit(Texture2D texture, R32 scale, Vector2 position, U32 frame_count = 1, R64 animation_start_time = 0.0f) {
+    Entity result               = {};
+    result.image                = texture;
+    result.scale                = scale;
+    result.position             = position;
+    result.frame_count          = frame_count;
+    result.animation_start_time = animation_start_time;
+    return result;
 }
 
 INTERNAL void GameStateInit(Game_State *game_state) {
@@ -139,48 +153,39 @@ INTERNAL void GameStateInit(Game_State *game_state) {
     TextureLoad(game_state);
 
     // Entity Init
-    game_state->com.image       = game_state->texture[Texture_Com];
-    game_state->com.scale       = 2.0f;
-    game_state->com.position    = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
-    game_state->com.frame_count = 2;
-    game_state->com.animation_start_time = 0.0f;
+    {
+        R32 scale = 2.0f;
+        Vector2 position = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), 0.33333f*BASE_HEIGHT};
+        U32 frame_count = 2;
+        game_state->com = EntityInit(game_state->texture[Texture_Com], scale, position, frame_count);
+    }
 
     R32 half_right_panel_width  = ((R32)BASE_WIDTH - (R32)CANVAS_SPLIT) * 0.5f;
+    {
+        R32 scale = 2.0f;
+        Vector2 position = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
+        game_state->jar = EntityInit(game_state->texture[Texture_Jar], scale, position);
+    }
 
-    game_state->jar.image       = game_state->texture[Texture_Jar];
-    game_state->jar.scale       = 2.0f;
-    game_state->jar.position    = {CANVAS_SPLIT + half_right_panel_width, 0.5f*BASE_HEIGHT};
-    game_state->jar.frame_count = 1;
-    game_state->jar.animation_start_time = 0.0f;
-
-
-    R32 belt_scale               = 7;
-    Vector2 belt_position        = {CANVAS_SPLIT + half_right_panel_width*0.5f, 0.80f*BASE_HEIGHT};
-    Texture2D belt_texture       = game_state->texture[Texture_Belt];
-
-    game_state->belt.image       = belt_texture;
-    game_state->belt.scale       = belt_scale;
-    game_state->belt.position    = belt_position;
-    game_state->belt.frame_count = 1;
-    game_state->belt.animation_start_time = 0.0f;
-
-
-    game_state->belt_1.image       = belt_texture;
-    game_state->belt_1.scale       = belt_scale;
-    game_state->belt_1.position    = {belt_position.x + belt_texture.width * belt_scale, belt_position.y};
-    game_state->belt_1.frame_count = 1;
-    game_state->belt_1.animation_start_time = 0.0f;
+    {
+        Texture2D texture   = game_state->texture[Texture_Belt];
+        R32 scale = 7.0f;
+        Vector2 position_0  = {CANVAS_SPLIT + half_right_panel_width*0.5f, 0.80f*BASE_HEIGHT};
+        Vector2 position_1  = {position_0.x + texture.width * scale, position_0.y};
+        game_state->belt[0] = EntityInit(texture, scale, position_0);
+        game_state->belt[1] = EntityInit(texture, scale, position_1);
+    }
 
     // Button Init
     {
-    S32 width     = 64;
-    S32 height    = 16;
-    game_state->clickable.button.width       = width;
-    game_state->clickable.button.height      = height;
+        S32 width     = 64;
+        S32 height    = 16;
+        game_state->clickable.button.width       = width;
+        game_state->clickable.button.height      = height;
 
-    game_state->clickable.position           = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), (BASE_HEIGHT * (2.0f/3.0f))};
-    game_state->clickable.button.col         = GREEN;
-    game_state->clickable.button.pressed_col = BLUE;
+        game_state->clickable.position           = {0.5f*(CANVAS_SPLIT + BORDER_THICKNESS), (BASE_HEIGHT * (2.0f/3.0f))};
+        game_state->clickable.button.col         = GREEN;
+        game_state->clickable.button.pressed_col = BLUE;
     }
 }
 
@@ -244,7 +249,7 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col, R64
         current_frame = (U32)(elapsed_time * ANIMATION_FPS) % frame_count;
     }
     Rectangle source_rect = {frame_width*current_frame, 0, frame_width, texture_dimension.y};
-    S32 scale             = entity->scale;
+    R32 scale             = entity->scale;
     ASSERT(scale > 0);
     Rectangle dest_rect   = {position.x, position.y, source_rect.width*scale, source_rect.height*scale};
 
@@ -283,10 +288,10 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCircleV(button_draw_pos, 2.0f, RED);
     DrawCircleV(game_state->mouse_pos, 4.0f, RED);
 
-    DrawCentredEntity(&game_state->belt, game_state->belt.position, WHITE, game_state->world_time);
-    DrawCircleV(game_state->belt.position, 2.0f, RED);
-    DrawCentredEntity(&game_state->belt, game_state->belt_1.position, WHITE, game_state->world_time);
-    DrawCircleV(game_state->belt_1.position, 2.0f, RED);
+    DrawCentredEntity(&game_state->belt[0], game_state->belt[0].position, WHITE, game_state->world_time);
+    DrawCircleV(game_state->belt[0].position, 2.0f, RED);
+    DrawCentredEntity(&game_state->belt[1], game_state->belt[1].position, WHITE, game_state->world_time);
+    DrawCircleV(game_state->belt[1].position, 2.0f, RED);
 
     R32 a_third = 1.0f / 3.0f;
     Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
