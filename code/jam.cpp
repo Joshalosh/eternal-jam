@@ -232,7 +232,7 @@ INTERNAL void GameUpdate(Game_State *game_state, R32 delta_time) {
 
     S32 mouse_right = 1;
     if (IsMouseButtonPressed(mouse_right)) {
-        if (game_state->press_count < 1) {
+        if (game_state->press_count < 3) {
             game_state->press_count++;
         }
     }
@@ -301,8 +301,10 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCentredEntity(&game_state->belt[1], game_state->belt[1].position, WHITE, game_state->world_time);
     DrawCircleV(game_state->belt[1].position, 2.0f, RED);
 
-    const char *text_array[] = {"I'm a bumblebee",
-                                "No i'm a walrus"};
+    const char *text_array[] = {"I'm Com Trosby and this is my jam factory",
+                                "I'm a golden god when it comes to making jam",
+                                "I'll show you!",
+                                "Lets JAM!",};
 
     U32 font_size = 12;
     Vector2 text_pos = {game_state->com.position.x - 0.5f*MeasureText(text_array[game_state->press_count], font_size), game_state->com.position.y - 7*font_size};
