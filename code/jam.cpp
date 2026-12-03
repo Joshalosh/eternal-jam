@@ -60,6 +60,7 @@ struct Game_State {
     Canvas  canvas;
     Vector2 mouse_pos;
     R64     world_time;
+    U32     press_count;
 
     Texture2D texture[Texture_Count];
 
@@ -228,6 +229,13 @@ INTERNAL void GameUpdate(Game_State *game_state, R32 delta_time) {
     }
     game_state->jar.is_shaking               = is_shaking;
     game_state->clickable.button.pressed_col = button_col;
+
+    S32 mouse_right = 1;
+    if (IsMouseButtonPressed(mouse_right)) {
+        if (game_state->press_count < 1) {
+            game_state->press_count++;
+        }
+    }
 }
 
 INTERNAL void DrawCentredRect(Rectangle rect, Color col) {
@@ -292,6 +300,13 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCircleV(game_state->belt[0].position, 2.0f, RED);
     DrawCentredEntity(&game_state->belt[1], game_state->belt[1].position, WHITE, game_state->world_time);
     DrawCircleV(game_state->belt[1].position, 2.0f, RED);
+
+    const char *text_array[] = {"I'm a bumblebee",
+                                "No i'm a walrus"};
+
+    U32 font_size = 12;
+    Vector2 text_pos = {game_state->com.position.x - 0.5f*MeasureText(text_array[game_state->press_count], font_size), game_state->com.position.y - 7*font_size};
+    DrawText(text_array[game_state->press_count], text_pos.x, text_pos.y, font_size, BLACK); 
 
     R32 a_third = 1.0f / 3.0f;
     Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
