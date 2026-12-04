@@ -317,7 +317,7 @@ INTERNAL void GameRender(Game_State *game_state) {
     DrawCentredEntity(&game_state->belt[1], game_state->belt[1].position, WHITE, game_state->world_time);
     DrawCircleV(game_state->belt[1].position, 2.0f, RED);
 
-    const char *text_array[] = {"I'm Com Trosby and this is my jam factory",
+    const char *text_array[] = {"I'm Com ",
                                 "I'm a golden god when it comes to making jam",
                                 "I'll show you!",
                                 "Lets JAM!",};
@@ -328,12 +328,15 @@ INTERNAL void GameRender(Game_State *game_state) {
         Vector2 text_pos = {game_state->com.position.x - 0.5f*MeasureText(text_array[game_state->press_count], font_size), game_state->com.position.y - 7*font_size};
         DrawText(text_array[game_state->press_count], text_pos.x, text_pos.y, font_size, BLACK); 
 
-        R32 elapsed_time = (R32)(game_state->world_time - (R64)0.0f);
 
+        R64 elapsed_time = game_state->world_time;
         R32 cursor_advance = 0;
+        if ((U32)(game_state->world_time) % 5 == 0) {  
         R32 glyph_index = 0;
         R32 spacing = font_size / 10.0f;
         Font font = GetFontDefault();
+        AdvanceToNextGlyph(font, *text_array[0], font_size, 1.0f);
+        }
 
         DrawLineV(Vector2{text_pos.x + cursor_advance, text_pos.y}, Vector2{text_pos.x + cursor_advance, text_pos.y + 10.0f}, GREEN);
     }
