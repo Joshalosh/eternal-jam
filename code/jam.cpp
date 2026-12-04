@@ -265,13 +265,29 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col, R64
     DrawTexturePro(entity->image, source_rect, dest_rect, origin, 0, col);
 }
 
+INTERNAL R32 AdvanceToNextGlyph(Font font, S32 codepoint, U32 font_size, R32 char_spacing) {
+    U32 index = GetGlyphIndex(font, codepoint);
+    GlyphInfo glyph = GetGlyphInfo(font, codepoint);
+    R32 scale = font_size / font.baseSize;
+
+    R32 result = 0;
+    if (glyph.advanceX == 0) {
+        result = font.recs[index].width * scale;
+    } else { 
+        result = glyph.advanceX * scale;
+    }
+    return result;
+}
+
+INTERNAL void DrawCursor(Vector2 position, R64 world_time, R64 start_time) {
+}
+
 INTERNAL void GameRender(Game_State *game_state) {
     // Draw to canvas
     BeginTextureMode(game_state->canvas.render_tex);
     ClearBackground(RAYWHITE);
 
     DrawCentredEntity(&game_state->com, game_state->com.position, WHITE, game_state->world_time);
-   // AnimateEntity(&game_state->com, game_state->com.position, WHITE, ANIMATION_FRAME_DURATION, game_state->world_time);
     DrawCircleV(game_state->com.position, 2.0f, RED);
 
     Vector2 jar_draw_pos = game_state->jar.position;
@@ -309,6 +325,15 @@ INTERNAL void GameRender(Game_State *game_state) {
     U32 font_size = 12;
     Vector2 text_pos = {game_state->com.position.x - 0.5f*MeasureText(text_array[game_state->press_count], font_size), game_state->com.position.y - 7*font_size};
     DrawText(text_array[game_state->press_count], text_pos.x, text_pos.y, font_size, BLACK); 
+
+    R32 elapsed_time = (R32)(game_state->world_time - (R64)0.0f);
+
+    R32 cursor_advance = 0;
+    R32 glyph_index = 0;
+    R32 spacing = font_size / 10.0f;
+    Font font = GetFontDefault();
+
+    DrawLineV(Vector2{text_pos.x + cursor_advance, text_pos.y}, Vector2{text_pos.x + cursor_advance, text_pos.y + 10.0f}, GREEN);
 
     R32 a_third = 1.0f / 3.0f;
     Rectangle vertical_bar = {BASE_WIDTH*a_third, 0, BORDER_THICKNESS, BASE_HEIGHT};
