@@ -9,6 +9,9 @@
 #define ANIMATION_FPS    5.0f
 #define CANVAS_SPLIT     ((R32)BASE_WIDTH * (1.0f/3.0f))
 
+        R32 cursor_advance = 0;
+        U32 glyph_index = 0;
+        R64 start_cursor_time = 0.0f;
 struct Window {
     S32 width;
     S32 height;
@@ -267,16 +270,15 @@ INTERNAL void DrawCentredEntity(Entity *entity, Vector2 position, Color col, R64
 
 INTERNAL R32 AdvanceToNextGlyph(Font font, S32 codepoint, U32 font_size, R32 char_spacing) {
     U32 index = GetGlyphIndex(font, codepoint);
-    GlyphInfo glyph = GetGlyphInfo(font, codepoint);
-    R32 scale = font_size / font.baseSize;
+    R32 scale = (R32)font_size / font.baseSize;
 
     R32 result = 0;
-    if (glyph.advanceX == 0) {
+    if (font.glyphs[index].advanceX == 0) {
         result = font.recs[index].width * scale;
     } else { 
-        result = glyph.advanceX * scale;
+        result = (R32)font.glyphs[index].advanceX * scale;
     }
-    return result;
+    return result + char_spacing;
 }
 
 INTERNAL void DrawCursor(Vector2 position, R64 world_time, R64 start_time) {
@@ -322,6 +324,8 @@ INTERNAL void GameRender(Game_State *game_state) {
                                 "I'll show you!",
                                 "Lets JAM!",};
 
+    int array[5] = {0, 1, 2, 3, 4};
+
     // TODO: Make sure you get rid of this stupid shit eventually
     {
         U32 font_size = 12;
@@ -329,13 +333,17 @@ INTERNAL void GameRender(Game_State *game_state) {
         DrawText(text_array[game_state->press_count], text_pos.x, text_pos.y, font_size, BLACK); 
 
 
-        R64 elapsed_time = game_state->world_time;
-        R32 cursor_advance = 0;
-        if ((U32)(game_state->world_time) % 5 == 0) {  
-        R32 glyph_index = 0;
-        R32 spacing = font_size / 10.0f;
-        Font font = GetFontDefault();
-        AdvanceToNextGlyph(font, *text_array[0], font_size, 1.0f);
+        U32 array_count = sizeof(text_array[0]) / sizeof(text_array[0][0]);
+        U32 next_index = (U32)(game_state->world_time * 2.0f) % array_count;
+        if (glyph_index != next_index) {  
+            R32 spacing = font_size / 10.0f;
+            Font font = GetFontDefault();
+            cursor_advance += AdvanceToNextGlyph(font, text_array[0][glyph_index], font_size, 1.0f);
+            glyph_index = next_index;
+        }
+
+        if (next_index == 0) {
+            cursor_advance = 0.0f;
         }
 
         DrawLineV(Vector2{text_pos.x + cursor_advance, text_pos.y}, Vector2{text_pos.x + cursor_advance, text_pos.y + 10.0f}, GREEN);
